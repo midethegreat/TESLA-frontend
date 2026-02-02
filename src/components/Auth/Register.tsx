@@ -2,6 +2,7 @@ import { Mail, Loader2, RefreshCw, ArrowLeft, UserPlus, Eye, EyeOff, ChevronDown
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import LegalModal from "../LegalModal";
+import { ReCaptcha } from "../CAPTCHA/ReCaptcha";
 import {
   authService,
   type RegisterData,
@@ -21,6 +22,8 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showCountryDropdown, setShowCountryDropdown] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaError, setCaptchaError] = useState(false);
 
   const navigate = useNavigate();
 
@@ -109,6 +112,12 @@ export default function Register() {
     e.preventDefault();
     setError(null);
     setSuccess(null);
+
+    // Validate CAPTCHA
+    if (!captchaToken) {
+      setError("Please complete the security verification");
+      return;
+    }
 
     if (formData.password !== formData.confirmPassword) {
       setError("Passwords do not match");
@@ -323,6 +332,14 @@ export default function Register() {
   // Registration Step
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white flex items-center justify-center px-6 font-display">
+      <ReCaptcha 
+        onVerify={setCaptchaToken}
+        onError={() => {
+          setCaptchaError(true);
+          setError("Security verification failed. Please refresh and try again.");
+        }}
+      />
+
       <div className="w-full max-w-3xl glass-card p-10 md:p-12 rounded-2xl border border-white/10 shadow-2xl">
         <div className="text-center mb-10">
           <h1 className="text-3xl md:text-4xl font-black uppercase tracking-tight">

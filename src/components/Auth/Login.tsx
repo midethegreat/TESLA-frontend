@@ -4,11 +4,14 @@ import { Loader2, Eye, EyeOff } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { authService } from "@/services/auth.service";
 import Logo from "../logo/logo";
+import { ReCaptcha } from "../CAPTCHA/ReCaptcha";
 
 export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaError, setCaptchaError] = useState(false);
 
   const [formData, setFormData] = useState({
     email: "",
@@ -25,6 +28,13 @@ export default function Login() {
     e.preventDefault();
     setError(null);
     setLoading(true);
+
+    // Validate CAPTCHA
+    if (!captchaToken) {
+      setError("Please complete the security verification");
+      setLoading(false);
+      return;
+    }
 
     try {
       const { data } = await authService.login({
@@ -56,6 +66,14 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white flex flex-col items-center py-12 px-6 font-display">
+      <ReCaptcha 
+        onVerify={setCaptchaToken}
+        onError={() => {
+          setCaptchaError(true);
+          setError("Security verification failed. Please refresh and try again.");
+        }}
+      />
+
       <div className="mb-8">
         <Link to="/">
           <Logo size="xl" />
