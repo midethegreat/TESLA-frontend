@@ -1,7 +1,8 @@
 // components/Auth/Login.tsx
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import ReCAPTCHA from "react-google-recaptcha";
 import { authService } from "@/services/auth.service";
 import Logo from "../logo/logo";
 
@@ -9,6 +10,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const captchaRef = useRef<ReCAPTCHA>(null);
 
   const [formData, setFormData] = useState({
     email: "",
@@ -24,6 +26,13 @@ export default function Login() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    const captchaValue = captchaRef.current?.getValue();
+    if (!captchaValue) {
+      setError("Please complete the captcha verification");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -37,11 +46,10 @@ export default function Login() {
         return;
       }
 
-
       navigate("/dashboard");
     } catch (err: any) {
       console.error("Login error:", err);
-      
+
       if (err.response?.data?.message) {
         setError(err.response.data.message);
       } else if (err.message) {
@@ -119,9 +127,9 @@ export default function Login() {
 
           <div className="flex items-center justify-between">
             <label className="flex items-center gap-2 cursor-pointer">
-              <input 
-                type="checkbox" 
-                className="w-4 h-4 rounded border-gray-300 text-orange-500 focus:ring-orange-500" 
+              <input
+                type="checkbox"
+                className="w-4 h-4 rounded border-gray-300 text-orange-500 focus:ring-orange-500"
               />
               <span className="text-[10px] font-bold uppercase text-gray-400">
                 Remember me
@@ -134,6 +142,14 @@ export default function Login() {
             >
               Forget password
             </Link>
+          </div>
+
+          <div className="flex justify-center">
+            <ReCAPTCHA
+              ref={captchaRef}
+              sitekey="6Lej0mAsAAAAAJVh7TpMbfDnihrwA7A4IJE1hwiU"
+              theme="dark"
+            />
           </div>
 
           <div className="pt-4 flex flex-col items-center gap-8">
@@ -154,8 +170,8 @@ export default function Login() {
 
             <p className="text-[10px] font-bold uppercase text-gray-400">
               No account?{" "}
-              <Link 
-                to="/register" 
+              <Link
+                to="/register"
                 className="text-orange-400 hover:text-orange-300 transition"
               >
                 Sign up now

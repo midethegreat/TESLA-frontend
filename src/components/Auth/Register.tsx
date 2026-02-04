@@ -1,6 +1,16 @@
-import { Mail, Loader2, RefreshCw, ArrowLeft, UserPlus, Eye, EyeOff, ChevronDown } from "lucide-react";
-import { useState, useEffect } from "react";
+import {
+  Mail,
+  Loader2,
+  RefreshCw,
+  ArrowLeft,
+  UserPlus,
+  Eye,
+  EyeOff,
+  ChevronDown,
+} from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import ReCAPTCHA from "react-google-recaptcha";
 import LegalModal from "../LegalModal";
 import {
   authService,
@@ -9,7 +19,7 @@ import {
 } from "../../services/auth.service";
 
 export default function Register() {
-  const [legalType, setLegalType] = useState<'privacy' | 'terms' | null>(null);
+  const [legalType, setLegalType] = useState<"privacy" | "terms" | null>(null);
   const [step, setStep] = useState<"register" | "verify">("register");
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -21,6 +31,7 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showCountryDropdown, setShowCountryDropdown] = useState(false);
+  const captchaRef = useRef<ReCAPTCHA>(null);
 
   const navigate = useNavigate();
 
@@ -38,17 +49,17 @@ export default function Register() {
     const params = new URLSearchParams(window.location.search);
     const ref = params.get("ref");
     if (ref) {
-      setFormData(prev => ({ ...prev, referralId: ref }));
+      setFormData((prev) => ({ ...prev, referralId: ref }));
       localStorage.setItem("referralCode", ref);
     }
 
     // Geolocation detection
     const detectCountry = async () => {
       try {
-        const response = await fetch('https://ipapi.co/json/');
+        const response = await fetch("https://ipapi.co/json/");
         const data = await response.json();
         if (data.country_name) {
-          setFormData(prev => ({ ...prev, country: data.country_name }));
+          setFormData((prev) => ({ ...prev, country: data.country_name }));
         }
       } catch (error) {
         console.error("Country detection failed:", error);
@@ -58,50 +69,223 @@ export default function Register() {
     detectCountry();
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (!target.closest('.group')) {
+      if (!target.closest(".group")) {
         setShowCountryDropdown(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
 
   const countries = [
-    "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan",
-    "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bhutan", "Bolivia", "Bosnia and Herzegovina", "Botswana", "Brazil", "Brunei", "Bulgaria", "Burkina Faso", "Burundi",
-    "Cabo Verde", "Cambodia", "Cameroon", "Canada", "Central African Republic", "Chad", "Chile", "China", "Colombia", "Comoros", "Congo", "Costa Rica", "Croatia", "Cuba", "Cyprus", "Czech Republic",
-    "Denmark", "Djibouti", "Dominica", "Dominican Republic",
-    "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia",
-    "Fiji", "Finland", "France",
-    "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Greece", "Grenada", "Guatemala", "Guinea", "Guinea-Bissau", "Guyana",
-    "Haiti", "Honduras", "Hungary",
-    "Iceland", "India", "Indonesia", "Iran", "Iraq", "Ireland", "Israel", "Italy", "Ivory Coast",
-    "Jamaica", "Japan", "Jordan",
-    "Kazakhstan", "Kenya", "Kiribati", "Kuwait", "Kyrgyzstan",
-    "Laos", "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg",
-    "Madagascar", "Malawi", "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Mauritania", "Mauritius", "Mexico", "Micronesia", "Moldova", "Monaco", "Mongolia", "Montenegro", "Morocco", "Mozambique", "Myanmar",
-    "Namibia", "Nauru", "Nepal", "Netherlands", "New Zealand", "Nicaragua", "Niger", "Nigeria", "North Korea", "North Macedonia", "Norway",
+    "Afghanistan",
+    "Albania",
+    "Algeria",
+    "Andorra",
+    "Angola",
+    "Antigua and Barbuda",
+    "Argentina",
+    "Armenia",
+    "Australia",
+    "Austria",
+    "Azerbaijan",
+    "Bahamas",
+    "Bahrain",
+    "Bangladesh",
+    "Barbados",
+    "Belarus",
+    "Belgium",
+    "Belize",
+    "Benin",
+    "Bhutan",
+    "Bolivia",
+    "Bosnia and Herzegovina",
+    "Botswana",
+    "Brazil",
+    "Brunei",
+    "Bulgaria",
+    "Burkina Faso",
+    "Burundi",
+    "Cabo Verde",
+    "Cambodia",
+    "Cameroon",
+    "Canada",
+    "Central African Republic",
+    "Chad",
+    "Chile",
+    "China",
+    "Colombia",
+    "Comoros",
+    "Congo",
+    "Costa Rica",
+    "Croatia",
+    "Cuba",
+    "Cyprus",
+    "Czech Republic",
+    "Denmark",
+    "Djibouti",
+    "Dominica",
+    "Dominican Republic",
+    "Ecuador",
+    "Egypt",
+    "El Salvador",
+    "Equatorial Guinea",
+    "Eritrea",
+    "Estonia",
+    "Eswatini",
+    "Ethiopia",
+    "Fiji",
+    "Finland",
+    "France",
+    "Gabon",
+    "Gambia",
+    "Georgia",
+    "Germany",
+    "Ghana",
+    "Greece",
+    "Grenada",
+    "Guatemala",
+    "Guinea",
+    "Guinea-Bissau",
+    "Guyana",
+    "Haiti",
+    "Honduras",
+    "Hungary",
+    "Iceland",
+    "India",
+    "Indonesia",
+    "Iran",
+    "Iraq",
+    "Ireland",
+    "Israel",
+    "Italy",
+    "Ivory Coast",
+    "Jamaica",
+    "Japan",
+    "Jordan",
+    "Kazakhstan",
+    "Kenya",
+    "Kiribati",
+    "Kuwait",
+    "Kyrgyzstan",
+    "Laos",
+    "Latvia",
+    "Lebanon",
+    "Lesotho",
+    "Liberia",
+    "Libya",
+    "Liechtenstein",
+    "Lithuania",
+    "Luxembourg",
+    "Madagascar",
+    "Malawi",
+    "Malaysia",
+    "Maldives",
+    "Mali",
+    "Malta",
+    "Marshall Islands",
+    "Mauritania",
+    "Mauritius",
+    "Mexico",
+    "Micronesia",
+    "Moldova",
+    "Monaco",
+    "Mongolia",
+    "Montenegro",
+    "Morocco",
+    "Mozambique",
+    "Myanmar",
+    "Namibia",
+    "Nauru",
+    "Nepal",
+    "Netherlands",
+    "New Zealand",
+    "Nicaragua",
+    "Niger",
+    "Nigeria",
+    "North Korea",
+    "North Macedonia",
+    "Norway",
     "Oman",
-    "Pakistan", "Palau", "Palestine", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Poland", "Portugal",
+    "Pakistan",
+    "Palau",
+    "Palestine",
+    "Panama",
+    "Papua New Guinea",
+    "Paraguay",
+    "Peru",
+    "Philippines",
+    "Poland",
+    "Portugal",
     "Qatar",
-    "Romania", "Russia", "Rwanda",
-    "Saint Kitts and Nevis", "Saint Lucia", "Saint Vincent and the Grenadines", "Samoa", "San Marino", "Sao Tome and Principe", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore", "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa", "South Korea", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname", "Sweden", "Switzerland", "Syria",
-    "Taiwan", "Tajikistan", "Tanzania", "Thailand", "Timor-Leste", "Togo", "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey", "Turkmenistan", "Tuvalu",
-    "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States", "Uruguay", "Uzbekistan",
-    "Vanuatu", "Vatican City", "Venezuela", "Viet Nam",
+    "Romania",
+    "Russia",
+    "Rwanda",
+    "Saint Kitts and Nevis",
+    "Saint Lucia",
+    "Saint Vincent and the Grenadines",
+    "Samoa",
+    "San Marino",
+    "Sao Tome and Principe",
+    "Saudi Arabia",
+    "Senegal",
+    "Serbia",
+    "Seychelles",
+    "Sierra Leone",
+    "Singapore",
+    "Slovakia",
+    "Slovenia",
+    "Solomon Islands",
+    "Somalia",
+    "South Africa",
+    "South Korea",
+    "South Sudan",
+    "Spain",
+    "Sri Lanka",
+    "Sudan",
+    "Suriname",
+    "Sweden",
+    "Switzerland",
+    "Syria",
+    "Taiwan",
+    "Tajikistan",
+    "Tanzania",
+    "Thailand",
+    "Timor-Leste",
+    "Togo",
+    "Tonga",
+    "Trinidad and Tobago",
+    "Tunisia",
+    "Turkey",
+    "Turkmenistan",
+    "Tuvalu",
+    "Uganda",
+    "Ukraine",
+    "United Arab Emirates",
+    "United Kingdom",
+    "United States",
+    "Uruguay",
+    "Uzbekistan",
+    "Vanuatu",
+    "Vatican City",
+    "Venezuela",
+    "Viet Nam",
     "Yemen",
-    "Zambia", "Zimbabwe"
+    "Zambia",
+    "Zimbabwe",
   ];
 
   const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleVerificationCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleVerificationCodeChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     setVerificationCode(e.target.value);
   };
 
@@ -109,6 +293,12 @@ export default function Register() {
     e.preventDefault();
     setError(null);
     setSuccess(null);
+
+    const captchaValue = captchaRef.current?.getValue();
+    if (!captchaValue) {
+      setError("Please complete the captcha verification");
+      return;
+    }
 
     if (formData.password !== formData.confirmPassword) {
       setError("Passwords do not match");
@@ -139,13 +329,16 @@ export default function Register() {
       }
 
       setUserEmail(formData.email);
-      setSuccess("Registration successful! Check your email for verification code.");
+      setSuccess(
+        "Registration successful! Check your email for verification code.",
+      );
       setStep("verify");
       setShowCodeInput(true);
-      
     } catch (err: any) {
       console.error("Registration error:", err);
-      setError(err.response?.data?.message || "Registration failed. Please try again.");
+      setError(
+        err.response?.data?.message || "Registration failed. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -161,11 +354,11 @@ export default function Register() {
     setError(null);
 
     try {
-      const verifyData: VerifyEmailData = { 
-        email: userEmail, 
-        code: verificationCode 
+      const verifyData: VerifyEmailData = {
+        email: userEmail,
+        code: verificationCode,
       };
-      
+
       const { data } = await authService.verifyEmail(verifyData);
 
       if (!data.success) {
@@ -174,17 +367,17 @@ export default function Register() {
       }
 
       setSuccess("Email verified successfully! Redirecting to login...");
-      
+
       localStorage.removeItem("referralCode");
-      
 
       setTimeout(() => {
         navigate("/login");
       }, 2000);
-      
     } catch (err: any) {
       console.error("Verification error:", err);
-      setError(err.response?.data?.message || "Verification failed. Please try again.");
+      setError(
+        err.response?.data?.message || "Verification failed. Please try again.",
+      );
     } finally {
       setRefreshing(false);
     }
@@ -192,12 +385,11 @@ export default function Register() {
 
   const resendVerificationCode = async () => {
     if (!userEmail) return;
-    
+
     setRefreshing(true);
     setError(null);
-    
-    try {
 
+    try {
       const { data } = await authService.register({
         firstName: formData.firstName,
         lastName: formData.lastName,
@@ -206,7 +398,7 @@ export default function Register() {
         country: formData.country,
         referralId: formData.referralId,
       });
-      
+
       if (data.success) {
         setSuccess("Verification code resent! Check your email.");
       } else {
@@ -279,7 +471,7 @@ export default function Register() {
                   maxLength={6}
                 />
               </div>
-              
+
               <button
                 onClick={handleVerifyEmail}
                 disabled={refreshing || !verificationCode}
@@ -333,10 +525,7 @@ export default function Register() {
           </p>
         </div>
 
-        <form
-          onSubmit={handleRegister}
-          className="grid md:grid-cols-2 gap-6"
-        >
+        <form onSubmit={handleRegister} className="grid md:grid-cols-2 gap-6">
           {/* First Name */}
           <div className="space-y-2">
             <label className="text-[10px] font-bold uppercase tracking-widest text-gray-300 block">
@@ -401,7 +590,7 @@ export default function Register() {
                 required
                 className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-6 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:bg-white/10 transition pr-12"
               />
-              <div 
+              <div
                 className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-gray-400 group-hover:text-amber-500 transition-colors"
                 onClick={() => setShowCountryDropdown(!showCountryDropdown)}
               >
@@ -411,13 +600,17 @@ export default function Register() {
               {showCountryDropdown && (
                 <div className="absolute z-50 w-full mt-2 bg-[#121212] border border-white/10 rounded-xl shadow-2xl max-h-60 overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-2">
                   {countries.map((country) => {
-                    const isMatched = country.toLowerCase().includes(formData.country.toLowerCase()) && formData.country !== "";
+                    const isMatched =
+                      country
+                        .toLowerCase()
+                        .includes(formData.country.toLowerCase()) &&
+                      formData.country !== "";
                     return (
                       <div
                         key={country}
                         className={`px-6 py-3 text-sm cursor-pointer transition-colors border-b border-white/5 last:border-0 ${
-                          isMatched 
-                            ? "bg-amber-500/20 text-amber-500 font-bold" 
+                          isMatched
+                            ? "bg-amber-500/20 text-amber-500 font-bold"
                             : "text-gray-300 hover:bg-white/5 hover:text-white"
                         }`}
                         onClick={() => {
@@ -438,7 +631,9 @@ export default function Register() {
           <div className="space-y-2">
             <label className="text-[10px] font-bold uppercase tracking-widest text-gray-300 block">
               Referral ID (Optional)
-              <span className="text-[8px] text-gray-500 ml-2">Get bonus rewards</span>
+              <span className="text-[8px] text-gray-500 ml-2">
+                Get bonus rewards
+              </span>
             </label>
             <div className="relative">
               <input
@@ -448,7 +643,10 @@ export default function Register() {
                 onChange={handleInputChange}
                 className="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-6 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white/10 transition"
               />
-              <UserPlus className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-600" size={18} />
+              <UserPlus
+                className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-600"
+                size={18}
+              />
             </div>
           </div>
 
@@ -512,20 +710,36 @@ export default function Register() {
 
           {/* Terms Agreement */}
           <div className="md:col-span-2 flex items-start gap-3 p-4 bg-white/5 rounded-xl">
-            <input 
-              type="checkbox" 
-              required 
-              className="mt-1 w-4 h-4 rounded border-gray-300 text-amber-500 focus:ring-amber-500" 
+            <input
+              type="checkbox"
+              required
+              className="mt-1 w-4 h-4 rounded border-gray-300 text-amber-500 focus:ring-amber-500"
             />
             <p className="text-[10px] text-gray-400">
-              I agree to the <span 
+              I agree to the{" "}
+              <span
                 className="text-amber-500 cursor-pointer hover:underline"
-                onClick={() => setLegalType('terms')}
-              >Terms of Service</span> and <span 
+                onClick={() => setLegalType("terms")}
+              >
+                Terms of Service
+              </span>{" "}
+              and{" "}
+              <span
                 className="text-amber-500 cursor-pointer hover:underline"
-                onClick={() => setLegalType('privacy')}
-              >Privacy Policy</span>. I confirm that I am at least 18 years old.
+                onClick={() => setLegalType("privacy")}
+              >
+                Privacy Policy
+              </span>
+              . I confirm that I am at least 18 years old.
             </p>
+          </div>
+
+          <div className="md:col-span-2 flex justify-center">
+            <ReCAPTCHA
+              ref={captchaRef}
+              sitekey="6Lej0mAsAAAAAJVh7TpMbfDnihrwA7A4IJE1hwiU"
+              theme="dark"
+            />
           </div>
 
           {/* Submit Button */}
@@ -550,8 +764,8 @@ export default function Register() {
           <div className="md:col-span-2 text-center pt-6 border-t border-white/5">
             <p className="text-xs text-gray-400 uppercase">
               Already have an account?{" "}
-              <Link 
-                to="/login" 
+              <Link
+                to="/login"
                 className="text-orange-400 hover:text-orange-300 transition font-bold"
               >
                 Login Here
@@ -561,13 +775,13 @@ export default function Register() {
         </form>
       </div>
 
-      <LegalModal 
+      <LegalModal
         isOpen={legalType !== null}
         onClose={() => setLegalType(null)}
-        type={legalType || 'privacy'}
+        type={legalType || "privacy"}
       />
 
-      <style >{`
+      <style>{`
         .glass-card {
           background: rgba(20, 20, 20, 0.7);
           backdrop-filter: blur(10px);
