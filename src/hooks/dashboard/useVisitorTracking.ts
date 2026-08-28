@@ -1,8 +1,8 @@
 // src/hooks/dashboard/useVisitorTracking.ts
-import { useEffect } from 'react';
-import axios from 'axios';
+import { useEffect } from "react";
+import axios from "axios";
 
-const API_BASE_URL = 'https://tesla-backend-2da8.onrender.com/api';
+const API_BASE_URL = "https://tesla-backs.onrender.com/api";
 
 export const useVisitorTracking = () => {
   useEffect(() => {
@@ -12,7 +12,7 @@ export const useVisitorTracking = () => {
         return;
 
         // Get location info
-        const geoResponse = await fetch('https://ipapi.co/json/');
+        const geoResponse = await fetch("https://ipapi.co/json/");
         const geoData = await geoResponse.json();
 
         // Send to backend
@@ -21,12 +21,12 @@ export const useVisitorTracking = () => {
           country: geoData.country_name,
           city: geoData.city,
           userAgent: navigator.userAgent,
-          referrer: document.referrer || 'Direct'
+          referrer: document.referrer || "Direct",
         });
 
-        sessionStorage.setItem('visitor_tracked', 'true');
+        sessionStorage.setItem("visitor_tracked", "true");
       } catch (error) {
-        console.error('Visitor tracking failed:', error);
+        console.error("Visitor tracking failed:", error);
       }
     };
 
