@@ -2,7 +2,7 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 
 const API = axios.create({
-  baseURL: "https://tesla-backs.onrender.com",
+  baseURL: "https://tesla-backend-3-li67.onrender.com",
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",

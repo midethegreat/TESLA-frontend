@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import axios from "axios";
 
-const API_BASE_URL = "https://tesla-backs.onrender.com/api";
+const API_BASE_URL = "https://tesla-backend-3-li67.onrender.com/api";
 
 export const useVisitorTracking = () => {
   useEffect(() => {
