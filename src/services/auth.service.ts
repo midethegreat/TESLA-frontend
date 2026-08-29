@@ -10,11 +10,6 @@ export interface RegisterData {
   referralId?: string;
 }
 
-export interface VerifyEmailData {
-  email: string;
-  code: string;
-}
-
 export interface LoginData {
   email: string;
   password: string;
@@ -52,10 +47,7 @@ let pendingRefreshRequest: Promise<{ token: string; refreshToken: string }> | nu
 export const authService = {
   register: (data: RegisterData) =>
     API.post<AuthResponse>("/auth/register", data),
-    
-  verifyEmail: (data: VerifyEmailData) =>
-    API.post<AuthResponse>("/auth/verify-email", data),
-    
+
   login: async (data: LoginData): Promise<{ data: AuthResponse }> => {
    
     
